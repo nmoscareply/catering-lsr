@@ -106,7 +106,8 @@ details summary{cursor:pointer;color:var(--fg);font-weight:600}
             <tr><td>Iscritti attesi in sala</td><td id="r-att"></td></tr>
             <tr><td>Più imbucati <span class="m" id="r-imb-p"></span></td><td id="r-imb"></td></tr>
             <tr id="tr-margin"><td>Margine di sicurezza <span class="m" id="r-mg-p"></span></td><td id="r-mg"></td></tr>
-            <tr><td>Speaker e staff</td><td id="r-staff"></td></tr>
+            <tr><td>Speaker</td><td id="r-spk"></td></tr>
+            <tr><td>Staff</td><td id="r-staff"></td></tr>
             <tr class="tot"><td>Totale (arrotondato per eccesso)</td><td id="r-tot2"></td></tr>
           </table>
           <div class="src" id="r-src"></div>
@@ -116,8 +117,8 @@ details summary{cursor:pointer;color:var(--fg);font-weight:600}
 
     <details>
       <summary>Come funziona il calcolo</summary>
-      <p>Dagli iscritti in presenza si tolgono quelli che, in media, nel 2026 non si sono presentati in quella sede per quel tipo di evento (no show). Poi si aggiungono gli imbucati: le persone presenti senza registrazione, che nel 2026 sono state una certa quota di tutti i presenti di persona. Infine si aggiungono i pasti per speaker e staff della sede ed eventualmente un margine di sicurezza.</p>
-      <p>Formula: pasti = iscritti × (1 − no show) ÷ (1 − imbucati) × (1 + margine) + speaker e staff.</p>
+      <p>Dagli iscritti in presenza si tolgono quelli che, in media, nel 2026 non si sono presentati in quella sede per quel tipo di evento (no show). Poi si aggiungono gli imbucati: le persone presenti senza registrazione, che nel 2026 sono state una certa quota di tutti i presenti di persona. Infine si aggiungono i pasti per gli speaker e per lo staff della sede ed eventualmente un margine di sicurezza.</p>
+      <p>Formula: pasti = iscritti × (1 − no show) ÷ (1 − imbucati) × (1 + margine) + speaker + staff.</p>
       <p>Se per una combinazione di sede e tipo di evento ci sono pochi eventi nel 2026, il calcolo usa la media di tutta la sede; se anche la sede ne ha pochi, quella di tutta Milano. La soglia si cambia in Parametri.</p>
       <p>Fonte: export TamTamy "DOWNLOAD REGISTERED" degli eventi LSR del Milan Events MASTERPLAN 2026, solo persone con città Milano, esclusi speaker e staff, dati fino al 10 dicembre 2026. Gli imbucati sono attribuiti alla sala indicata nel MASTERPLAN, quindi S57 e R104 risultano a 0.</p>
     </details>
@@ -162,12 +163,13 @@ details summary{cursor:pointer;color:var(--fg);font-weight:600}
 const DATA = {"milano":{"all":{"events":71,"ns":17.9,"imb":7.1},"Webinar":{"events":32,"ns":18.2,"imb":7.1},"Watch party":{"events":19,"ns":17.0,"imb":6.1},"Labcamp":{"events":16,"ns":21.4,"imb":9.3},"Show me How":{"events":4,"ns":15.4,"imb":9.4}},"offices":{"K1":{"all":{"events":52,"ns":17.6,"imb":6.9},"Webinar":{"events":22,"ns":18.7,"imb":7.4},"Watch party":{"events":16,"ns":15.3,"imb":5.2},"Labcamp":{"events":13,"ns":18.2,"imb":10.7},"Show me How":{"events":1,"ns":18.5,"imb":5.1}},"C11":{"all":{"events":27,"ns":20.4,"imb":8.7},"Webinar":{"events":14,"ns":18.0,"imb":6.7},"Watch party":{"events":6,"ns":25.9,"imb":12.8},"Labcamp":{"events":3,"ns":32.3,"imb":3.1},"Show me How":{"events":4,"ns":14.5,"imb":11.9}},"S57":{"all":{"events":17,"ns":15.7,"imb":0.0},"Webinar":{"events":11,"ns":12.5,"imb":0.0},"Watch party":{"events":5,"ns":24.5,"imb":0.0},"Labcamp":{"events":0,"ns":null,"imb":null},"Show me How":{"events":1,"ns":0.0,"imb":0.0}},"R104":{"all":{"events":9,"ns":14.6,"imb":0.0},"Webinar":{"events":6,"ns":19.8,"imb":0.0},"Watch party":{"events":3,"ns":4.3,"imb":0.0},"Labcamp":{"events":0,"ns":null,"imb":null},"Show me How":{"events":0,"ns":null,"imb":null}},"MAS5":{"all":{"events":1,"ns":5.3,"imb":16.9},"Webinar":{"events":1,"ns":5.3,"imb":16.9},"Watch party":{"events":0,"ns":null,"imb":null},"Labcamp":{"events":0,"ns":null,"imb":null},"Show me How":{"events":0,"ns":null,"imb":null}}}};
 const OFFICES = ['K1', 'C11', 'S57', 'R104', 'MAS5'];
 const TYPES = ['Webinar', 'Watch party', 'Labcamp', 'Show me How'];
-const KEY = 'lsr-catering-config-v1';
+const KEY = 'lsr-catering-config-v2';
 
 function defaults() {
-  const c = {minEvents: 5, margin: 0, staff: {}, rates: {}};
+  const c = {minEvents: 5, margin: 0, speakers: {}, staff: {}, rates: {}};
   for (const o of OFFICES) {
-    c.staff[o] = 2;
+    c.speakers[o] = 1;
+    c.staff[o] = 1;
     c.rates[o] = {};
     for (const t of ['all', ...TYPES]) {
       const s = DATA.offices[o][t];
@@ -179,13 +181,13 @@ function defaults() {
   return c;
 }
 function load() {
-  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.rates && s.staff) return merge(defaults(), s); } catch (e) {}
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.rates) return merge(defaults(), s); } catch (e) {}
   return defaults();
 }
 function merge(base, s) {
   if (Number.isFinite(+s.minEvents)) base.minEvents = +s.minEvents;
   if (Number.isFinite(+s.margin)) base.margin = +s.margin;
-  for (const o of OFFICES) if (s.staff && Number.isFinite(+s.staff[o])) base.staff[o] = +s.staff[o];
+  for (const k of ['speakers', 'staff']) for (const o of OFFICES) if (s[k] && Number.isFinite(+s[k][o])) base[k][o] = +s[k][o];
   for (const k of Object.keys(base.rates)) for (const t of Object.keys(base.rates[k])) {
     const v = s.rates && s.rates[k] && s.rates[k][t];
     if (v) { if (v.ns != null && Number.isFinite(+v.ns)) base.rates[k][t].ns = +v.ns; if (v.imb != null && Number.isFinite(+v.imb)) base.rates[k][t].imb = +v.imb; }
@@ -241,8 +243,8 @@ function calc() {
   const att = reg * (1 - ns);
   const withImb = att / (1 - imb);
   const withMg = withImb * (1 + mg);
-  const staff = cfg.staff[state.office] || 0;
-  const total = Math.ceil(withMg - 1e-9) + staff;
+  const spk = cfg.speakers[state.office] || 0, staff = cfg.staff[state.office] || 0;
+  const total = Math.ceil(withMg - 1e-9) + spk + staff;
   $('r-total').textContent = fmt(total);
   $('r-ctx').textContent = `${state.type} a ${state.office}, ${fmt(reg)} iscritti in presenza`;
   $('r-reg').textContent = fmt(reg);
@@ -251,6 +253,7 @@ function calc() {
   $('r-imb-p').textContent = `(${fmt(r.imb, 1)}% dei presenti)`; $('r-imb').textContent = '+' + fmt(withImb - att, 1);
   $('tr-margin').hidden = !cfg.margin;
   $('r-mg-p').textContent = `(${fmt(cfg.margin)}%)`; $('r-mg').textContent = '+' + fmt(withMg - withImb, 1);
+  $('r-spk').textContent = '+' + fmt(spk);
   $('r-staff').textContent = '+' + fmt(staff);
   $('r-tot2').textContent = fmt(total);
   $('r-src').textContent = 'Parametri usati: ' + src + '.';
@@ -261,16 +264,18 @@ function calc() {
 function renderCfg() {
   const tb = $('cfg-table');
   const cols = ['all', ...TYPES];
-  const head1 = '<tr><th rowspan="2">Sede</th><th rowspan="2">Speaker e staff</th>' + cols.map((t) => `<th colspan="2" class="g">${t === 'all' ? 'Tutti' : t}</th>`).join('') + '</tr>';
+  const head1 = '<tr><th rowspan="2">Sede</th><th rowspan="2">Speaker</th><th rowspan="2">Staff</th>' + cols.map((t) => `<th colspan="2" class="g">${t === 'all' ? 'Tutti' : t}</th>`).join('') + '</tr>';
   const head2 = '<tr>' + cols.map(() => '<th>No show %</th><th>Imbucati %</th>').join('') + '</tr>';
   tb.innerHTML = '<thead>' + head1 + head2 + '</thead><tbody></tbody>';
   const body = tb.querySelector('tbody');
   for (const o of [...OFFICES, 'milano']) {
     const tr = document.createElement('tr');
     const th = document.createElement('td'); th.textContent = o === 'milano' ? 'Tutta Milano' : o; tr.append(th);
-    const st = document.createElement('td');
-    if (o !== 'milano') st.append(inp(cfg.staff[o], DEF.staff[o], (v) => { cfg.staff[o] = v; }, 1)); else st.textContent = '·';
-    tr.append(st);
+    for (const k of ['speakers', 'staff']) {
+      const st = document.createElement('td');
+      if (o !== 'milano') st.append(inp(cfg[k][o], DEF[k][o], (v) => { cfg[k][o] = v; }, 1)); else st.textContent = '·';
+      tr.append(st);
+    }
     for (const t of cols) for (const f of ['ns', 'imb']) {
       const td = document.createElement('td');
       const r = cfg.rates[o][t];
