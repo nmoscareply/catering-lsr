@@ -88,11 +88,6 @@ details summary{cursor:pointer;color:var(--fg);font-weight:600}
           <label class="f" id="l-type">Tipo di evento</label>
           <div class="seg" id="types" role="group" aria-labelledby="l-type"></div>
         </div>
-        <div class="field">
-          <label class="f" for="reg">Iscritti in presenza ad oggi</label>
-          <input type="number" id="reg" min="0" step="1" inputmode="numeric" placeholder="es. 80">
-          <div class="hint">Solo gli iscritti allo slot in presenza (o watch party) di questa sede, non quelli online.</div>
-        </div>
         <div class="pair">
           <div class="field">
             <label class="f" for="spk">Speaker</label>
@@ -103,7 +98,12 @@ details summary{cursor:pointer;color:var(--fg);font-weight:600}
             <input type="number" id="stf" min="0" step="1" inputmode="numeric" value="1">
           </div>
         </div>
-        <div class="hint" style="margin-top:-8px">Pasti aggiuntivi per chi parla e per chi organizza: contali tu per questo evento.</div>
+        <div class="hint" style="margin:-10px 0 18px">Pasti aggiuntivi per chi parla e per chi organizza: contali tu per questo evento.</div>
+        <div class="field">
+          <label class="f" for="reg">Iscritti in presenza ad oggi</label>
+          <input type="number" id="reg" min="0" step="1" inputmode="numeric" placeholder="es. 80">
+          <div class="hint">Solo gli iscritti allo slot in presenza (o watch party) di questa sede, non quelli online.</div>
+        </div>
       </div>
 
       <div class="card result" aria-live="polite">
