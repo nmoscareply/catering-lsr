@@ -52,6 +52,7 @@ table.cfg th.g{color:var(--fg);border-bottom:0}
 table.cfg input{width:64px;font:inherit;font-size:14px;padding:5px 6px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--fg);text-align:right}
 table.cfg input.chg{border-color:var(--warn);background:var(--warn-soft)}
 table.cfg .n{font-size:11px;color:var(--muted)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .row{display:flex;flex-wrap:wrap;gap:16px;margin:16px 0}
 .row .field{margin:0;min-width:200px;flex:1}
 .row input[type=number]{font-size:16px;padding:8px 10px}
@@ -92,6 +93,17 @@ details summary{cursor:pointer;color:var(--fg);font-weight:600}
           <input type="number" id="reg" min="0" step="1" inputmode="numeric" placeholder="es. 80">
           <div class="hint">Solo gli iscritti allo slot in presenza (o watch party) di questa sede, non quelli online.</div>
         </div>
+        <div class="pair">
+          <div class="field">
+            <label class="f" for="spk">Speaker</label>
+            <input type="number" id="spk" min="0" step="1" inputmode="numeric" value="1">
+          </div>
+          <div class="field">
+            <label class="f" for="stf">Staff</label>
+            <input type="number" id="stf" min="0" step="1" inputmode="numeric" value="1">
+          </div>
+        </div>
+        <div class="hint" style="margin-top:-8px">Pasti aggiuntivi per chi parla e per chi organizza: contali tu per questo evento.</div>
       </div>
 
       <div class="card result" aria-live="polite">
@@ -117,7 +129,7 @@ details summary{cursor:pointer;color:var(--fg);font-weight:600}
 
     <details>
       <summary>Come funziona il calcolo</summary>
-      <p>Dagli iscritti in presenza si tolgono quelli che, in media, nel 2026 non si sono presentati in quella sede per quel tipo di evento (no show). Poi si aggiungono gli imbucati: le persone presenti senza registrazione, che nel 2026 sono state una certa quota di tutti i presenti di persona. Infine si aggiungono i pasti per gli speaker e per lo staff della sede ed eventualmente un margine di sicurezza.</p>
+      <p>Dagli iscritti in presenza si tolgono quelli che, in media, nel 2026 non si sono presentati in quella sede per quel tipo di evento (no show). Poi si aggiungono gli imbucati: le persone presenti senza registrazione, che nel 2026 sono state una certa quota di tutti i presenti di persona. Infine si aggiungono i pasti per speaker e staff indicati per l'evento ed eventualmente un margine di sicurezza.</p>
       <p>Formula: pasti = iscritti × (1 − no show) ÷ (1 − imbucati) × (1 + margine) + speaker + staff.</p>
       <p>Se per una combinazione di sede e tipo di evento ci sono pochi eventi nel 2026, il calcolo usa la media di tutta la sede; se anche la sede ne ha pochi, quella di tutta Milano. La soglia si cambia in Parametri.</p>
       <p>Fonte: export TamTamy "DOWNLOAD REGISTERED" degli eventi LSR del Milan Events MASTERPLAN 2026, solo persone con città Milano, esclusi speaker e staff, dati fino al 10 dicembre 2026. Gli imbucati sono attribuiti alla sala indicata nel MASTERPLAN, quindi S57 e R104 risultano a 0.</p>
@@ -127,7 +139,7 @@ details summary{cursor:pointer;color:var(--fg);font-weight:600}
   <section id="p-cfg" role="tabpanel" aria-labelledby="tab-cfg" hidden>
     <div class="card">
       <h2>Parametri</h2>
-      <p class="sub">Valori calcolati dai dati 2026. Puoi modificarli e salvarli: restano in questo browser. I valori cambiati sono evidenziati.</p>
+      <p class="sub">No show e imbucati calcolati dai dati 2026. Puoi modificarli e salvarli: restano in questo browser. I valori cambiati sono evidenziati.</p>
 
       <div class="tw">
         <table class="cfg" id="cfg-table"></table>
@@ -166,10 +178,8 @@ const TYPES = ['Webinar e Show me How', 'Watch party', 'Labcamp'];
 const KEY = 'lsr-catering-config-v3';
 
 function defaults() {
-  const c = {minEvents: 5, margin: 0, speakers: {}, staff: {}, rates: {}};
+  const c = {minEvents: 5, margin: 0, rates: {}};
   for (const o of OFFICES) {
-    c.speakers[o] = 1;
-    c.staff[o] = 1;
     c.rates[o] = {};
     for (const t of ['all', ...TYPES]) {
       const s = DATA.offices[o][t];
@@ -187,7 +197,6 @@ function load() {
 function merge(base, s) {
   if (Number.isFinite(+s.minEvents)) base.minEvents = +s.minEvents;
   if (Number.isFinite(+s.margin)) base.margin = +s.margin;
-  for (const k of ['speakers', 'staff']) for (const o of OFFICES) if (s[k] && Number.isFinite(+s[k][o])) base[k][o] = +s[k][o];
   for (const k of Object.keys(base.rates)) for (const t of Object.keys(base.rates[k])) {
     const v = s.rates && s.rates[k] && s.rates[k][t];
     if (v) { if (v.ns != null && Number.isFinite(+v.ns)) base.rates[k][t].ns = +v.ns; if (v.imb != null && Number.isFinite(+v.imb)) base.rates[k][t].imb = +v.imb; }
@@ -222,7 +231,7 @@ function seg(el, items, key) {
 }
 seg($('offices'), OFFICES, 'office');
 seg($('types'), TYPES, 'type');
-$('reg').addEventListener('input', calc);
+for (const id of ['reg', 'spk', 'stf']) $(id).addEventListener('input', calc);
 
 function pick(o, t) {
   const spec = cfg.rates[o][t], all = cfg.rates[o].all, mi = cfg.rates.milano[t], ma = cfg.rates.milano.all;
@@ -243,7 +252,7 @@ function calc() {
   const att = reg * (1 - ns);
   const withImb = att / (1 - imb);
   const withMg = withImb * (1 + mg);
-  const spk = cfg.speakers[state.office] || 0, staff = cfg.staff[state.office] || 0;
+  const spk = Math.max(0, Math.floor(+$('spk').value || 0)), staff = Math.max(0, Math.floor(+$('stf').value || 0));
   const total = Math.ceil(withMg - 1e-9) + spk + staff;
   $('r-total').textContent = fmt(total);
   $('r-ctx').textContent = `${state.type} a ${state.office}, ${fmt(reg)} iscritti in presenza`;
@@ -264,18 +273,13 @@ function calc() {
 function renderCfg() {
   const tb = $('cfg-table');
   const cols = ['all', ...TYPES];
-  const head1 = '<tr><th rowspan="2">Sede</th><th rowspan="2">Speaker</th><th rowspan="2">Staff</th>' + cols.map((t) => `<th colspan="2" class="g">${t === 'all' ? 'Tutti' : t}</th>`).join('') + '</tr>';
+  const head1 = '<tr><th rowspan="2">Sede</th>' + cols.map((t) => `<th colspan="2" class="g">${t === 'all' ? 'Tutti' : t}</th>`).join('') + '</tr>';
   const head2 = '<tr>' + cols.map(() => '<th>No show %</th><th>Imbucati %</th>').join('') + '</tr>';
   tb.innerHTML = '<thead>' + head1 + head2 + '</thead><tbody></tbody>';
   const body = tb.querySelector('tbody');
   for (const o of [...OFFICES, 'milano']) {
     const tr = document.createElement('tr');
     const th = document.createElement('td'); th.textContent = o === 'milano' ? 'Tutta Milano' : o; tr.append(th);
-    for (const k of ['speakers', 'staff']) {
-      const st = document.createElement('td');
-      if (o !== 'milano') st.append(inp(cfg[k][o], DEF[k][o], (v) => { cfg[k][o] = v; }, 1)); else st.textContent = '·';
-      tr.append(st);
-    }
     for (const t of cols) for (const f of ['ns', 'imb']) {
       const td = document.createElement('td');
       const r = cfg.rates[o][t];
